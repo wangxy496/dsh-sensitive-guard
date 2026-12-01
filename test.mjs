@@ -496,6 +496,21 @@ const rebound = fakeRes();
 await settings.handler({ method: 'GET', socket: { remoteAddress: '198.51.100.78' }, headers: { host: 'evil.example.com:3080' } }, rebound);
 check('rebound host header rejected', rebound.status === 403 && JSON.parse(rebound.body).error === 'bad-host', rebound.body);
 
+// Rebinding lands on loopback with a domain Host: same-origin passes, so the
+// Host literal check is the only thing that can still stop it.
+const localRebound = fakeRes();
+await settings.handler({ method: 'GET', socket: { remoteAddress: '127.0.0.1' }, headers: { host: 'evil.example.com:3080' } }, localRebound);
+check('loopback rebound host rejected', localRebound.status === 403 && JSON.parse(localRebound.body).error === 'bad-host', localRebound.body);
+
+// Reserved names and literal loopback addresses stay usable.
+const localHostName = fakeRes();
+await settings.handler({ method: 'GET', socket: { remoteAddress: '127.0.0.1' }, headers: { host: 'localhost:3080' } }, localHostName);
+check('loopback localhost still allowed', localHostName.status === 200, String(localHostName.status));
+
+const v6Loopback = fakeRes();
+await settings.handler({ method: 'GET', socket: { remoteAddress: '::1' }, headers: { host: '[::1]:3080' } }, v6Loopback);
+check('loopback ::1 still allowed', v6Loopback.status === 200, String(v6Loopback.status));
+
 // Cross-site `text/plain` POST needs no preflight; JSON does.
 const plainPost = fakeRes();
 await settings.handler(Object.assign(Readable.from([Buffer.from('{"action":"pause","minutes":30}')]), {

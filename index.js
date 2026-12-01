@@ -1286,12 +1286,13 @@ function suggestCidr(ip) {
 }
 
 /**
- * For non-loopback access the Host header must be an IP literal. DNS rebinding
- * needs a domain name, and `sameOriginOk` cannot tell a rebound request from a
- * real one — both send a matching Origin and Host.
+ * The Host header must be an IP literal — loopback included. DNS rebinding
+ * always arrives over loopback but carries the attacker's domain in Host, and
+ * `sameOriginOk` cannot tell it from a real local page (both send a matching
+ * Origin and Host). `localhost` is reserved by RFC 6761 and cannot be rebound
+ * through public DNS, so it stays usable.
  */
 function hostHeaderOk(req, level) {
-  if (level === 'loopback') return true;
   const raw = String(req.headers.host || '');
   if (raw.length === 0) return false;
   let name = raw;
@@ -1302,7 +1303,14 @@ function hostHeaderOk(req, level) {
   } else if (name.indexOf(':') === name.lastIndexOf(':')) {
     name = name.split(':')[0];
   }
-  return normalizeIp(name).length > 0 && isIP(normalizeIp(name)) !== 0;
+  const ip = normalizeIp(name);
+  if (level === 'loopback') {
+    if (name.toLowerCase() === 'localhost') return true;
+    if (ip === '::1') return true;
+    const v4 = ipv4Bytes(ip);
+    return v4 !== null && v4[0] === 127;
+  }
+  return ip.length > 0 && isIP(ip) !== 0;
 }
 
 /**

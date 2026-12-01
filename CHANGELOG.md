@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.5.3
+
+- 修掉回环路径上的 DNS rebinding 漏洞：`hostHeaderOk` 此前对回环直接放行，而 rebinding 的攻击流量恰恰从回环进来、Host 却是攻击者域名；此时 `sameOriginOk` 看到的 Origin 与 Host 一致，无法区分。现在回环同样要求 Host 是字面量：放行 `localhost`（RFC 6761 保留名，不能被公网 DNS 重绑）、`127.0.0.0/8` 与 `::1`（含 IPv4-mapped 形式）。非回环分支的行为不变。
+- 自测 139 → 142：新增回环来源 + 域名 Host 被 `bad-host` 拒；`localhost` 与 `[::1]` 仍放行三项。
+- 桌面版用 `127.0.0.1` / `localhost` 访问不受影响；从局域网访问仍按原规则要求 `allowCidrs` 且 Host 为 IP 字面量。
+
 ## 0.5.2
 
 - 修掉对话内胶囊的 `aria-label` / `title` 硬编码中文：现在走宿主字典，英文宿主下是 `Show secret` / `Hide secret`；拿不到 locale 服务时仍回退到内置中文，不影响「没服务也要有锁」这条底线。
