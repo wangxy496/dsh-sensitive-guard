@@ -1,5 +1,10 @@
 # 变更记录
 
+## 0.5.4
+
+- `package.json` 补上 `"engines": { "dsh": ">=0.2.0" }`（原先只有 `node`）。DSH 判定宿主要求只认 `engines.dsh`（其次才是 `@deepseek-ai/dsh*` peer），缺这个字段时插件市场卡片只能显示「未声明宿主要求」；补上后与 README 徽章一致，卡片显示绿色「符合宿主要求（依据声明）engines.dsh: >=0.2.0」。判定含预发布（includePrerelease），当前 0.2.2-rc.5 判为满足；低于 0.2.0 的宿主会在安装时被 DSH 的兼容性门禁拦下，与 README「要求 dsh 0.2.0 以上」一致。
+- 自测 142 → 143：新增「engines.dsh 已声明」一项，防止回归成只声明 node。
+
 ## 0.5.3
 
 - 修掉回环路径上的 DNS rebinding 漏洞：`hostHeaderOk` 此前对回环直接放行，而 rebinding 的攻击流量恰恰从回环进来、Host 却是攻击者域名；此时 `sameOriginOk` 看到的 Origin 与 Host 一致，无法区分。现在回环同样要求 Host 是字面量：放行 `localhost`（RFC 6761 保留名，不能被公网 DNS 重绑）、`127.0.0.0/8` 与 `::1`（含 IPv4-mapped 形式）。非回环分支的行为不变。
