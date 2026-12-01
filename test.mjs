@@ -55,6 +55,11 @@ check('two tools registered', tools.size === 2, [...tools.keys()].join(','));
 check('five routes registered', routes.size === 5, [...routes.keys()].join(','));
 check('three hooks registered', listeners.size === 3, [...listeners.keys()].join(','));
 
+// engines.dsh is what DSH and the market read for the host requirement; without
+// it the card can only say "undeclared". Keep it aligned with the README badge.
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+check('engines.dsh declared', pkg.engines?.dsh === '>=0.2.0', JSON.stringify(pkg.engines));
+
 const pre = listeners.get('agent/pre-step')[0];
 const post = listeners.get('tools/post-execute')[0];
 const streamFn = listeners.get('llm/stream')[0];
