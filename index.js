@@ -1068,7 +1068,7 @@ function registerTools(ctx) {
   ctx.effect(() => ctx.tools.register({
     name: 'sensitive_guard_status',
     description: 'Show the runtime status of Sensitive guard: metadata for every vault entry (placeholder, rule that matched, capture origin, timestamps, hit count), counters and errors. The result contains no plaintext characters and no plaintext fragments.',
-    parameters: {},
+    parameters: { type: 'object', additionalProperties: false, properties: {} },
     output: {
       schema: STATUS_OUTPUT,
       render(_args, value) {

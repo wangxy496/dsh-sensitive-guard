@@ -1,5 +1,10 @@
 # 变更记录
 
+## 0.5.6
+
+- 修复无参工具 `sensitive_guard_status` 的 `parameters` 空对象：改为完整的 object schema（`type: object` / `additionalProperties: false` / `properties: {}`），与 `sensitive_guard_export` 一致。DeepSeek 系端点（newapi / local 路由）对 tools schema 做严格校验，空对象会被拒并导致整轮 400；GLM 系容忍所以此前未暴露。
+- 自测 154 → 156：新增两个工具的 parameters 必须是 object schema 的断言，防回归。
+
 ## 0.5.5
 
 - HTTP 路由先经 DSH 宿主准入检查，再进入插件原有的回环/Host 字面量/同源/JSON 守卫：五条路由共用 `guard()` 入口，宿主检查在 `index.js` 接入 `connection.requestRejection(req)` / `connection.admit()`。0.2.3 的 `admit()` 在注入了 `connection` 与 `connection.authentication` 的子 scope 中调用；服务缺失、抛错、异步或畸形返回一律 fail closed（401/403/503）。本插件只声明 `tools` 依赖，connection 每次请求动态解析，避免宿主服务晚于 apply 就绪时检查落空。
