@@ -36,6 +36,8 @@ const mod = await import(pathToFileURL(path.join(ROOT, 'index.js')).href);
 const listeners = new Map();
 const tools = new Map();
 const routes = new Map();
+// 默认放行，让既有路由测试只检验插件自有守卫；准入用例再临时改写它。
+const hostStub = { requestRejection() { return undefined; } };
 const ctx = {
   on(name, fn) {
     if (!listeners.has(name)) listeners.set(name, []);
@@ -44,6 +46,7 @@ const ctx = {
   effect(fn) { try { fn(); } catch { /* registration probe */ } return () => {}; },
   tools: { register(t) { tools.set(t.name, t); return () => {}; } },
   webServer: { register(r) { routes.set(r.path, r); return () => {}; } },
+  get(name) { return name === 'connection' ? hostStub : undefined; },
   inject(_deps, cb) { cb(ctx); },
 };
 
@@ -138,6 +141,36 @@ await reveal.handler(Object.assign(Readable.from([Buffer.from(JSON.stringify({ p
 const revealed = JSON.parse(local.body || '{}');
 check('loopback reveal returns plaintext', revealed.plaintext === SECRET);
 check('reveal splits body and prefix', revealed.prefix === 'sk-' && revealed.body === SECRET.slice(3));
+
+// 宿主准入先于插件自有守卫，且五条路由共用同一道闸门。
+async function revealProbe() {
+  const res = fakeRes();
+  await reveal.handler(Object.assign(Readable.from([Buffer.from(JSON.stringify({ placeholder: ph }))]), {
+    method: 'POST', socket: { remoteAddress: '127.0.0.1' }, headers: { host: 'localhost:3080' },
+  }), res);
+  return res;
+}
+hostStub.requestRejection = () => 401;
+check('宿主 401 拦截 reveal', (await revealProbe()).status === 401);
+hostStub.requestRejection = () => 403;
+check('宿主 403 拦截 reveal', (await revealProbe()).status === 403);
+hostStub.requestRejection = () => Promise.resolve(401);
+check('requestRejection 异步返回 fail closed', (await revealProbe()).status === 503);
+hostStub.requestRejection = () => 200;
+check('requestRejection 畸形返回 fail closed', (await revealProbe()).status === 503);
+delete hostStub.requestRejection;
+hostStub.admit = () => ({ peer: { principal: { kind: 'owner' } } });
+check('admit 放行 reveal', JSON.parse((await revealProbe()).body || '{}').plaintext === SECRET);
+hostStub.admit = () => ({ rejection: 403 });
+check('admit 拒绝 reveal', (await revealProbe()).status === 403);
+hostStub.admit = () => Promise.resolve({ peer: {} });
+check('admit 异步返回 fail closed', (await revealProbe()).status === 503);
+hostStub.admit = () => { throw new Error('boom'); };
+check('admit 抛错 fail closed', (await revealProbe()).status === 503);
+hostStub.admit = () => null;
+check('admit 畸形结果 fail closed', (await revealProbe()).status === 503);
+delete hostStub.admit;
+hostStub.requestRejection = () => undefined;
 
 console.log('pause switch');
 const settings = routes.get('/guard/settings');
@@ -831,6 +864,43 @@ check('过短的明文被拒', tooShort.status === 400 && tooShort.body.error ==
 const deleted = await callRoute('/guard/entries', 'POST', { action: 'delete', placeholder: addedEntry.body.placeholder });
 check('删除手动条目成功', deleted.status === 200);
 check('删除后不再遮挡', !(await runPre(`value ${manual} end`)).includes('<SG_'));
+
+// 本插件只声明 tools 依赖，connection 可能晚于 apply 就绪；每次请求动态解析仍要接上。
+const lateConnectionProbe = [
+  "const mod = await import(process.argv[1]);",
+  "const routes = new Map();",
+  "let ready;",
+  "const ctx = { on(){}, effect(fn){ try{fn()}catch{} return ()=>{}; },",
+  "  tools:{register:()=>()=>{}}, webServer:{register(r){ routes.set(r.path,r); return ()=>{}; }},",
+  "  get(name){ return name === 'connection' ? ready : undefined; },",
+  "  inject(_d,cb){cb(ctx);} };",
+  "mod.apply(ctx);",
+  "ready = { requestRejection: () => 403 };",
+  "const res={status:0,body:'',writeHead(c){this.status=c;},end(b){this.body=String(b||'');}};",
+  "await routes.get('/guard/settings').handler({method:'GET',socket:{remoteAddress:'127.0.0.1'},headers:{host:'localhost:3080'}}, res);",
+  "process.stdout.write(String(res.status));",
+].join('\n');
+const lateStatus = execFileSync(process.execPath, [
+  '--input-type=module', '-e', lateConnectionProbe, pathToFileURL(path.join(ROOT, 'index.js')).href,
+], { env: { ...process.env, DSH_HOME: TEMP_HOME }, encoding: 'utf8' });
+check('connection 晚就绪仍能拦截', lateStatus === '403', lateStatus);
+
+// 老宿主没有 connection 服务时仍走插件原有的回环/Host/同源守卫。
+const noConnectionProbe = [
+  "const mod = await import(process.argv[1]);",
+  "const routes = new Map();",
+  "const ctx = { on(){}, effect(fn){ try{fn()}catch{} return ()=>{}; },",
+  "  tools:{register:()=>()=>{}}, webServer:{register(r){ routes.set(r.path,r); return ()=>{}; }},",
+  "  inject(_d,cb){cb(ctx);} };",
+  "mod.apply(ctx);",
+  "const res={status:0,body:'',writeHead(c){this.status=c;},end(b){this.body=String(b||'');}};",
+  "await routes.get('/guard/settings').handler({method:'GET',socket:{remoteAddress:'127.0.0.1'},headers:{host:'localhost:3080'}}, res);",
+  "process.stdout.write(String(res.status));",
+].join('\n');
+const noConnectionStatus = execFileSync(process.execPath, [
+  '--input-type=module', '-e', noConnectionProbe, pathToFileURL(path.join(ROOT, 'index.js')).href,
+], { env: { ...process.env, DSH_HOME: TEMP_HOME }, encoding: 'utf8' });
+check('无 connection 服务时回退自有守卫', noConnectionStatus === '200', noConnectionStatus);
 
 /* --------------------------------------------------------------------- */
 

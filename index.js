@@ -1324,14 +1324,87 @@ function jsonPostOk(req, level) {
 }
 
 /**
+ * 宿主准入服务。0.2.2-rc.2 之前只有 requestRejection()，之后新增 admit()，
+ * 0.2.3 起 requestRejection() 被移除。0.2.3 的 admit() 内部要解析
+ * connection.authentication，必须在注入了这两个服务的子 scope 里调用；
+ * 老宿主上该 scope 不会就绪，所以每次请求还要从路由 ctx 动态解析——
+ * 本插件只声明了 `tools` 依赖，apply 时 connection 可能尚未提供。
+ */
+let scopedConnection = null;
+let hostCtx = null;
+
+function captureHostConnection(ctx) {
+  scopedConnection = null;
+  if (typeof ctx.inject === 'function') {
+    try {
+      ctx.inject(['connection', 'connection.authentication'], (scoped) => {
+        try {
+          scopedConnection = scoped.get('connection') || Reflect.get(scoped, 'connection') || null;
+        } catch { /* 保留动态解析 */ }
+      });
+    } catch { /* 老宿主没有 connection.authentication，保留动态解析 */ }
+  }
+}
+
+function hostConnectionOf(ctx) {
+  if (scopedConnection) return scopedConnection;
+  try {
+    if (ctx && typeof ctx.get === 'function') {
+      const found = ctx.get('connection');
+      if (found) return found;
+    }
+  } catch { /* 无该服务 */ }
+  try {
+    const found = ctx && Reflect.get(ctx, 'connection');
+    if (found) return found;
+  } catch { /* 无该服务 */ }
+  return null;
+}
+
+/**
+ * 把请求先交给 DSH 自己的 Host/Origin 与浏览器鉴权检查。
+ * 返回 true 表示拒绝响应已发出，调用方必须立即结束。
+ * 检查缺失、抛错、异步返回或畸形结果一律 fail closed。
+ */
+function hostRejected(req, res) {
+  const connection = hostConnectionOf(hostCtx);
+  if (!connection) return false;
+  let status;
+  try {
+    if (typeof connection.admit === 'function') {
+      const verdict = connection.admit(req);
+      if (verdict === null || typeof verdict !== 'object' || typeof verdict.then === 'function') {
+        status = 503;
+      } else if (verdict.rejection !== undefined) {
+        status = verdict.rejection === 401 || verdict.rejection === 403 ? verdict.rejection : 503;
+      } else if (!verdict.peer) {
+        status = 503;
+      }
+    } else if (typeof connection.requestRejection === 'function') {
+      const rejection = connection.requestRejection(req);
+      if (rejection === 401 || rejection === 403) status = rejection;
+      else if (rejection !== undefined) status = 503;
+    }
+  } catch {
+    status = 503;
+  }
+  if (status === undefined) return false;
+  res.writeHead(status);
+  res.end();
+  return true;
+}
+
+/**
  * Single entry gate for the five routes. Returns the level so callers can
  * branch, or null after having already sent the rejection.
+ * Host admission runs first so every route shares the same gate.
  *
  * `allowRestricted` lets the vault route answer read-only metadata to an
  * unauthorized peer (no preview, no plaintext) so the UI can explain the
  * situation. Reveal and settings keep the hard 403.
  */
 function guard(req, res, { origin = false, allowRestricted = false } = {}) {
+  if (hostRejected(req, res)) return null;
   const level = accessLevel(req);
   if (level === null) {
     sendJson(res, 403, { error: 'no-peer-address' });
@@ -1373,6 +1446,7 @@ function readBody(req, limit) {
 }
 
 function registerRoutes(ctx) {
+  hostCtx = ctx;
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: VAULT_ROUTE,
@@ -1630,6 +1704,7 @@ export function apply(ctx) {
     loadPause();
     attachHooks(ctx);
     registerTools(ctx);
+    captureHostConnection(ctx);
     ctx.inject(['webServer'], (webCtx) => { registerRoutes(webCtx); });
   } catch (error) {
     lastError = `apply: ${String((error && error.message) || error)}`;
