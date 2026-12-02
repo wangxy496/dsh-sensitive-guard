@@ -55,6 +55,11 @@ mod.apply(ctx);
 console.log('host registration');
 check('inject is [tools]', JSON.stringify(mod.inject) === '["tools"]');
 check('two tools registered', tools.size === 2, [...tools.keys()].join(','));
+// DeepSeek 系端点对 tools schema 做严格校验：无参工具也必须是 object schema。
+for (const name of ['sensitive_guard_status', 'sensitive_guard_export']) {
+  const p = tools.get(name).parameters;
+  check(`${name} parameters is object schema`, p?.type === 'object' && p?.properties && typeof p === 'object', JSON.stringify(p));
+}
 check('five routes registered', routes.size === 5, [...routes.keys()].join(','));
 check('three hooks registered', listeners.size === 3, [...listeners.keys()].join(','));
 
