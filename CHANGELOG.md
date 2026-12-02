@@ -1,5 +1,10 @@
 # 变更记录
 
+## 0.5.5
+
+- HTTP 路由先经 DSH 宿主准入检查，再进入插件原有的回环/Host 字面量/同源/JSON 守卫：五条路由共用 `guard()` 入口，宿主检查在 `index.js` 接入 `connection.requestRejection(req)` / `connection.admit()`。0.2.3 的 `admit()` 在注入了 `connection` 与 `connection.authentication` 的子 scope 中调用；服务缺失、抛错、异步或畸形返回一律 fail closed（401/403/503）。本插件只声明 `tools` 依赖，connection 每次请求动态解析，避免宿主服务晚于 apply 就绪时检查落空。
+- 自测 143 → 154：新增宿主 401/403 拦截、两种 API 的 fail-closed、connection 晚就绪仍能拦截、无 connection 服务时回退自有守卫共 11 项。
+
 ## 0.5.4
 
 - `package.json` 补上 `"engines": { "dsh": ">=0.2.0" }`（原先只有 `node`）。DSH 判定宿主要求只认 `engines.dsh`（其次才是 `@deepseek-ai/dsh*` peer），缺这个字段时插件市场卡片只能显示「未声明宿主要求」；补上后与 README 徽章一致，卡片显示绿色「符合宿主要求（依据声明）engines.dsh: >=0.2.0」。判定含预发布（includePrerelease），当前 0.2.2-rc.5 判为满足；低于 0.2.0 的宿主会在安装时被 DSH 的兼容性门禁拦下，与 README「要求 dsh 0.2.0 以上」一致。
