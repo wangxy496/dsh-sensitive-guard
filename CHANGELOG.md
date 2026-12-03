@@ -1,5 +1,10 @@
 # 变更记录
 
+## 0.5.7
+
+- 设置页 tab 栏右侧新增「鼓励一下 ★」文字链接，指向 GitHub 仓库（新标签打开、`rel="noreferrer"`、带 title 提示，中英文案各一条）。刻意做成下划线文字链接而不是第三个 tab：它不是导航，不该被读成一个分类页。顺带给 tab 栏补上 `alignItems: center`，链接与两个 tab 垂直居中对齐。
+- 自测 156 → 160：新增 star 链接存在、href/target/rel 正确、是 `<a> 而非 tab`（无 onClick）、中英文案齐全共 4 项。
+
 ## 0.5.6
 
 - 修复无参工具 `sensitive_guard_status` 的 `parameters` 空对象：改为完整的 object schema（`type: object` / `additionalProperties: false` / `properties: {}`），与 `sensitive_guard_export` 一致。DeepSeek 系端点（newapi / local 路由）对 tools schema 做严格校验，空对象会被拒并导致整轮 400；GLM 系容忍所以此前未暴露。

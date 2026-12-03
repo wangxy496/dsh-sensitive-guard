@@ -457,6 +457,31 @@ check('设置页含关闭保护入口与确认弹窗',
   ["action: 'disable'", "action: 'enable'", 'statusDisabled', 'disableTitle', 'function DisableConfirm']
     .every((key) => clientSrc.includes(key)));
 
+/* The star link is a plain <a> next to the tabs — it must not become a third
+   tab button, and it must open the repo externally with rel="noreferrer". */
+{
+  let starTree = null;
+  try { starTree = renderSettingsTab('entries', {}); } catch (error) { starTree = null; }
+  const findAnchor = (n) => {
+    if (!n || typeof n !== 'object') return null;
+    if (n.type === 'a') return n;
+    const kids = n.children || [];
+    for (const k of kids) { const hit = findAnchor(k); if (hit) return hit; }
+    return null;
+  };
+  const anchor = findAnchor(starTree);
+  check('设置页含 star 链接', anchor !== null);
+  check('star 链接指向仓库并新标签打开',
+    anchor && anchor.props
+    && anchor.props.href === 'https://github.com/wangxy496/dsh-sensitive-guard'
+    && anchor.props.target === '_blank'
+    && anchor.props.rel === 'noreferrer', anchor && JSON.stringify(anchor.props));
+  check('star 链接是 <a> 而非第三个 tab',
+    anchor && anchor.type === 'a' && typeof anchor.props.onClick !== 'function');
+  check('star 链接中英文案齐全',
+    ['starLink', 'starTitle'].every((key) => clientSrc.includes(key)));
+}
+
 /* ------------------------------------------------------------ behaviour -- */
 
 console.log('performance');
