@@ -58,6 +58,8 @@ window.__ModuleLoader__.load({
       restrictedUnlock: '需在服务所在的本机打开才能揭示',
       tabRules: '自动检测规则',
       tabEntries: '敏感数据管理',
+      starLink: '鼓励一下 ★',
+      starTitle: '去 GitHub 给 dsh-sensitive-guard 点个 star',
       rulesSearch: '搜索规则名称或关键词',
       rulesAll: '全部状态',
       rulesOn: '已开启',
@@ -140,6 +142,8 @@ window.__ModuleLoader__.load({
       restrictedUnlock: 'Reveal requires the browser on the server machine',
       tabRules: 'Detection rules',
       tabEntries: 'Sensitive data',
+      starLink: 'Star us ★',
+      starTitle: 'Star dsh-sensitive-guard on GitHub',
       rulesSearch: 'Search rule names or keywords',
       rulesAll: 'All statuses',
       rulesOn: 'Enabled',
@@ -211,7 +215,7 @@ window.__ModuleLoader__.load({
       color: 'var(--dsw-alias-label-primary)',
       cursor: 'pointer',
     };
-    const focusCss = '.dsguard-btn:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}';
+    const focusCss = '.dsguard-btn:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}.dsguard-star:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary));outline-offset:2px}.dsguard-star:hover{color:var(--dsw-alias-label-primary)}';
     /** Some hosts only substitute a single {count}; fill placeholders locally too. */
     function fillTemplate(text, params) {
       let out = String(text || '');
@@ -246,7 +250,14 @@ window.__ModuleLoader__.load({
       border: '1px solid var(--dsw-alias-border-l2)',
     };
     const warnTagStyle = { ...tagStyle, color: 'var(--dsw-alias-state-warn-label)', borderColor: 'rgba(239,159,39,0.55)' };
-    const tabBarStyle = { display: 'flex', gap: 8, borderBottom: '1px solid var(--dsw-alias-border-l2)', paddingBottom: 8 };
+    const tabBarStyle = { display: 'flex', gap: 8, alignItems: 'center', borderBottom: '1px solid var(--dsw-alias-border-l2)', paddingBottom: 8 };
+    /** Deliberately not a third tab: a quiet text link so it never reads as navigation. */
+    const starLinkStyle = {
+      marginLeft: 'auto', fontSize: 12, fontWeight: 500,
+      color: 'var(--dsw-alias-label-secondary)',
+      textDecoration: 'underline', textUnderlineOffset: 3,
+      whiteSpace: 'nowrap',
+    };
     function tabStyle(active) {
       return {
         ...btnStyle, width: 'auto', height: 30, padding: '0 12px', fontSize: 12,
@@ -836,7 +847,13 @@ window.__ModuleLoader__.load({
           h('button', {
             type: 'button', className: 'dsguard-btn', style: tabStyle(tab === 'entries'),
             onClick: () => setTab('entries'),
-          }, t('tabEntries'))),
+          }, t('tabEntries')),
+          h('a', {
+            href: 'https://github.com/wangxy496/dsh-sensitive-guard',
+            target: '_blank', rel: 'noreferrer',
+            className: 'dsguard-star', title: t('starTitle'),
+            style: starLinkStyle,
+          }, t('starLink'))),
         tab === 'rules'
           ? h(RulesPane, { t })
           : h('div', { style: { display: 'grid', gap: 14 } },

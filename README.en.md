@@ -76,7 +76,7 @@ Click the lock to reveal in place — it re-masks after 20 seconds:
 
 <img src="https://cdn.jsdelivr.net/gh/wangxy496/dsh-sensitive-guard@main/docs/chat-revealed.png" width="640" alt="Revealed in place">
 
-The Settings page lists every vault entry with the same lock, plus a **Copy plaintext** button that writes the value straight to your clipboard (local API call, audited, plaintext never enters the model context):
+The Settings page lists every vault entry with the same lock, plus a **Copy plaintext** button that writes the value straight to your clipboard (local API call, audited, plaintext never enters the model context). The tab bar carries a quiet **Star us ★** link on the right that opens the GitHub repo in a new tab:
 
 <img src="https://cdn.jsdelivr.net/gh/wangxy496/dsh-sensitive-guard@main/docs/settings.png" width="720" alt="Settings page">
 
@@ -218,7 +218,7 @@ node scripts/build-gitleaks.mjs      # regenerate rule data from upstream
 node scripts/build-gitleaks.mjs ./gitleaks.toml
 ```
 
-156 offline tests using a temporary directory, never touching the real vault: the 0.3.x code-upgrade drill, both Settings tabs and the add dialog (including custom categories), list rows and the copy button, render smoke tests for the disable-confirmation dialog, compilation and tiering of all 221 rules, per-rule entropy/switch/manual-entry regressions, a fresh-process restart proving persistent disable really survives, host-admission rejection and fail-closed on the HTTP routes, and tool-schema validation.
+160 offline tests using a temporary directory, never touching the real vault: the 0.3.x code-upgrade drill, both Settings tabs and the add dialog (including custom categories), list rows and the copy button, render smoke tests for the disable-confirmation dialog, the star link's href/target/rel, compilation and tiering of all 221 rules, per-rule entropy/switch/manual-entry regressions, a fresh-process restart proving persistent disable really survives, host-admission rejection and fail-closed on the HTTP routes, and tool-schema validation.
 
 | File | Role |
 | --- | --- |
