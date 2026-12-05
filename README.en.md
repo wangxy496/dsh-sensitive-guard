@@ -10,6 +10,12 @@
 
 English · [中文](README.md)
 
+```bash
+dsh plugin add dsh-sensitive-guard
+```
+
+**If it ever kept a key out of a context it should not have entered, a star is the most direct way to help: [⭐ star](https://github.com/wangxy496/dsh-sensitive-guard/stargazers)**
+
 <img src="https://cdn.jsdelivr.net/gh/wangxy496/dsh-sensitive-guard@main/docs/chat-masked.png" width="640" alt="A masked credential in the conversation: sk- followed by a lock pill">
 
 *Paste `sk-proj-…` and you get this. Click the lock to reveal, it re-masks after 20 seconds.*
@@ -49,7 +55,7 @@ Edit `~/.dsh/profiles/<profile>/package.json`:
 ```json
 {
   "dependencies": {
-    "dsh-sensitive-guard": "0.5.6"
+    "dsh-sensitive-guard": "0.5.7"
   },
   "dsh": {
     "profile": {
