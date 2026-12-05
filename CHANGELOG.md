@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.5.8
+
+- `package.json` 的 `description` 重写：首句从分类词（「敏感信息脱敏 DSH 插件：…」）换成用户视角钩子（「密钥贴进对话前自动打码，模型永远看不到真值」），npm 列表页只显示开头几十字，首句决定点击。与 awesome-dsh-plugin 目录卡片描述（#21248）保持同一口径。
+- `keywords` 补 8 个搜索词：中文 `防泄漏` / `脱敏` / `打码` / `密钥保护`（真人会这么搜），英文 `secret-scanning` / `leak-prevention` / `prompt-security` / `ai-security`（npm 生态惯例）。原来只有 sensitive/redact 这类词根，搜「密钥」搜不到。
+- 纯 metadata 变更，无代码改动。
+
 ## 0.5.7
 
 - 设置页 tab 栏右侧新增「鼓励一下 ★」文字链接，指向 GitHub 仓库（新标签打开、`rel="noreferrer"`、带 title 提示，中英文案各一条）。刻意做成下划线文字链接而不是第三个 tab：它不是导航，不该被读成一个分类页。顺带给 tab 栏补上 `alignItems: center`，链接与两个 tab 垂直居中对齐。
