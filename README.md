@@ -10,6 +10,12 @@
 
 中文 · [English](README.en.md)
 
+```bash
+dsh plugin add dsh-sensitive-guard
+```
+
+**如果它帮你挡掉过一次不该进上下文的密钥，[⭐ 给个 star](https://github.com/wangxy496/dsh-sensitive-guard/stargazers) 是最直接的帮助。**
+
 <img src="https://cdn.jsdelivr.net/gh/wangxy496/dsh-sensitive-guard@main/docs/chat-masked.png" width="640" alt="对话里被遮住的凭证：sk- 后面跟一个锁形胶囊">
 
 *输入 `sk-proj-…` 就变成这样；点开锁看明文，20 秒后自动遮回。*
@@ -49,7 +55,7 @@ dsh plugin add dsh-sensitive-guard
 ```json
 {
   "dependencies": {
-    "dsh-sensitive-guard": "0.5.6"
+    "dsh-sensitive-guard": "0.5.7"
   },
   "dsh": {
     "profile": {
